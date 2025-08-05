@@ -1,0 +1,1418 @@
+﻿
+Imports System.Net.Mail
+Module ModuleGen
+    Public UserID, UserName, Password, Name, UserLevel, database As String
+    'Public SQL As New SQLManager
+    Public activityStatus As Boolean
+    Public server As String
+    Public Default_Email As String
+    Public Subject, BodyHeader, BodyFooter As String
+    Public BranchCode As String = ""
+    Public BusinessType As String = ""
+    Public WorkFactor As Integer = 12
+
+    Public DB As String
+
+
+
+    Public Sub GetDatabase(ByVal Company_Code As String)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            'SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+            DB = SQLMain.mSQLDR("Company_Database").ToString
+        End If
+    End Sub
+
+    Public Function GenerateID(ByVal DbTable As String, Optional Database As String = "Main.") As String
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim query As String
+        query = " SELECT ISNULL(MAX( " & GetPkColumn(DbTable, Database) & "),0) + 1 AS ID FROM  " & Database & "dbo." & DbTable & " "
+        SQL.ReadQuery(query)
+        If SQL.SQLDR.Read Then
+
+        End If
+        Return SQL.SQLDR("ID").ToString
+    End Function
+
+    Private Function GetPkColumn(Table As String, Optional Database As String = "Main") As String
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim query As String
+        query = "SELECT COLUMN_NAME FROM " & Database & "INFORMATION_SCHEMA.CONSTRAINT_COLUMN_USAGE WHERE TABLE_NAME ='" & Table & "' "
+        SQL.FlushParams()
+        SQL.ReadQuery(query)
+        If SQL.SQLDR.Read Then
+        End If
+        Return SQL.SQLDR("COLUMN_NAME").ToString
+    End Function
+
+
+    Public Function LoadtblDefault_VATType() As List(Of String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim list As New List(Of String)
+        Dim query As String
+        query = " SELECT VAT_Type " &
+                       " FROM   [Main].dbo.tblDefault_VAT_Type  "
+        SQL.FlushParams()
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("VAT_Type").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function LoadtblAddress_Region() As List(Of String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim list As New List(Of String)
+        Dim query As String
+        query = " SELECT  regDesc " &
+                       " FROM   [Main].dbo.tblAddress_Region  "
+        SQL.FlushParams()
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("regDesc"))
+        End While
+        Return list
+    End Function
+
+    Public Function LoadtblAddress_Province(Optional ByVal Region As String = "") As List(Of String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim list As New List(Of String)
+        Dim query As String
+        query = " SELECT provDesc " &
+                " FROM   [Main].dbo.tblAddress_Province " &
+                " INNER JOIN  [Main].dbo.tblAddress_Region ON " &
+                " [Main].dbo.tblAddress_Province.regCode =  [Main].dbo.tblAddress_Region.regCode " &
+                " WHERE regDesc = @regDesc"
+        SQL.FlushParams()
+        SQL.AddParam("@regDesc", Region)
+        SQL.ReadQuery(query, 2)
+        While SQL.SQLDR2.Read
+            list.Add(SQL.SQLDR2("provDesc"))
+        End While
+        Return list
+    End Function
+
+    Public Function LoadtblAddress_CityMunicipality(Optional ByVal Province As String = "") As List(Of String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim list As New List(Of String)
+        Dim query As String
+        query = " SELECT citymunDesc " &
+                " FROM   [Main].dbo.tblAddress_CityMunicipality " &
+                " INNER JOIN  [Main].dbo.tblAddress_Province ON " &
+                " [Main].dbo.tblAddress_Province.provCode =  [Main].dbo.tblAddress_CityMunicipality.provCode " &
+                " WHERE provDesc = @provDesc"
+        SQL.FlushParams()
+        SQL.AddParam("@provDesc", Province)
+        SQL.ReadQuery(query, 2)
+        While SQL.SQLDR2.Read
+            list.Add(SQL.SQLDR2("citymunDesc"))
+        End While
+        Return list
+    End Function
+
+    Public Function LoadtblAddress_Brgy(Optional ByVal CityMunicipality As String = "") As List(Of String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim list As New List(Of String)
+        Dim query As String
+        query = " SELECT brgyDesc " &
+                " FROM   [Main].dbo.tblAddress_Brgy " &
+                " INNER JOIN  [Main].dbo.tblAddress_CityMunicipality ON  " &
+                " [Main].dbo.tblAddress_Brgy.citymunCode =  [Main].dbo.tblAddress_CityMunicipality.citymunCode " &
+                " WHERE citymunDesc = @citymunDesc"
+        SQL.FlushParams()
+        SQL.AddParam("@citymunDesc", CityMunicipality)
+        SQL.ReadQuery(query, 2)
+        While SQL.SQLDR2.Read
+            list.Add(SQL.SQLDR2("brgyDesc"))
+        End While
+        Return list
+    End Function
+
+    Public Function LoadtblDefault_Industry() As List(Of String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim list As New List(Of String)
+        Dim query As String
+        query = " SELECT Industry " &
+                       " FROM   [Main].dbo.tblDefault_Industry  "
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("Industry").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function LoadtblDefault_GeneralType() As List(Of String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim list As New List(Of String)
+        Dim query As String
+        query = " SELECT GeneralType " &
+                       " FROM   [Main].dbo.tblDefault_General_Type  "
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("GeneralType").ToString)
+        End While
+        Return list
+    End Function
+
+
+    Public Function LoadtblDefault_Reports(ByVal Type As String) As List(Of String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim list As New List(Of String)
+        Dim query As String
+        query = " SELECT Report_Name " &
+                       " FROM   [Main].dbo.tblDefault_Reports WHERE Type = @Type AND Status = @Status ORDER BY OrderNo"
+        SQL.FlushParams()
+        SQL.AddParam("@Type", Type)
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("Report_Name").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function LoadtblDefault_RDO() As List(Of String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim list As New List(Of String)
+        Dim query As String
+        query = " SELECT RDO_Code, RDO_Description " &
+                       " FROM   [Main].dbo.tblDefault_RDO  "
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("RDO_Code").ToString & "-" & SQL.SQLDR("RDO_Description").ToString)
+        End While
+        Return list
+    End Function
+
+
+    Public Function GenerateRandomPassword(ByRef iLength As Integer) As String
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim rdm As New Random()
+        Dim allowChrs() As Char = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLOMNOPQRSTUVWXYZ0123456789".ToCharArray()
+        Dim sResult As String = ""
+
+        For i As Integer = 0 To iLength - 1
+            sResult += allowChrs(rdm.Next(0, allowChrs.Length))
+        Next
+
+        Dim b As Boolean = False
+        While b = False
+            Dim query As String = "SELECT * FROM [Main].dbo.tblCompany_User WHERE Password COLLATE Latin1_General_CS_AS = @Password"
+            SQL.FlushParams()
+            SQL.AddParam("@Password", sResult)
+            SQL.ReadQuery(query)
+            If SQL.SQLDR.Read Then
+                For i As Integer = 0 To iLength - 1
+                    sResult += allowChrs(rdm.Next(0, allowChrs.Length))
+                Next
+                b = False
+            Else
+                b = True
+            End If
+        End While
+        Return sResult
+    End Function
+
+    Public Sub LoadCompany()
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim query As String
+        query = "SELECT * FROM [Main].dbo.tblDefault_Company"
+        SQL.FlushParams()
+        SQL.ReadQuery(query)
+        If SQL.SQLDR.Read Then
+            Default_Email = SQL.SQLDR("Default_EmailAddress").ToString
+        End If
+    End Sub
+
+    Public Sub EmailReply(ByVal Type As String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim query As String
+        query = " SELECT Subject, Header, Footer" &
+                " FROM [Main].dbo.tblDefault_Email_Reply " &
+                " WHERE Type = @Type"
+        SQL.FlushParams()
+        SQL.AddParam("@Type", Type)
+        SQL.ReadQuery(query)
+        If SQL.SQLDR.Read Then
+            Subject = SQL.SQLDR("Subject").ToString
+            BodyHeader = SQL.SQLDR("Header").ToString
+            BodyFooter = SQL.SQLDR("Footer").ToString
+        End If
+    End Sub
+
+    Public Sub SendEmail(ByVal Default_EmailAddress As String, ByVal EmailAddress As String, ByVal Subject As String, ByVal Body As String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim smtpClient As SmtpClient = New SmtpClient("smtp.gmail.com", 25)
+        smtpClient.Credentials = New System.Net.NetworkCredential(Default_EmailAddress, "mikzmikzmikz")
+        smtpClient.DeliveryMethod = SmtpDeliveryMethod.Network
+        smtpClient.EnableSsl = True
+        Dim mailMessage As MailMessage = New MailMessage(Default_EmailAddress, EmailAddress)
+        mailMessage.Subject = Subject
+        mailMessage.Body = Body
+        Try
+            smtpClient.Send(mailMessage)
+        Catch ex As Exception
+            ex.ToString()
+        End Try
+    End Sub
+
+    'Public Sub LoadTransaction(accntCode As String, vcecode As String, gridview As GridView, Optional dateFrom As String = "", Optional dateTo As String = "")
+    '    Dim SQL As New SQLManager
+    '    SQL.SetDatabase(DB)
+    '    Dim query As String = "SELECT RefType, TransNo, AppDate, Debit, Credit, Balance " &
+    '                          "FROM view_Ledger WHERE AccntCode = '" & accntCode & "' AND VCECode = '" & vcecode & "' "
+    '    If dateFrom <> "" And dateTo <> "" Then
+    '        query += " AND AppDate BETWEEN '" & dateFrom & "' AND '" & dateTo & "'"
+    '    End If
+    '    SQL.ReadQuery(query)
+    '    Dim dt As New DataTable()
+    '    dt.Columns.AddRange(New DataColumn(5) {New DataColumn("RefType"), New DataColumn("TransNo"), New DataColumn("AppDate"), New DataColumn("Debit"), New DataColumn("Credit"), New DataColumn("Balance")})
+    '    While SQL.SQLDR.Read
+    '        Dim reftype, transno As String
+    '        Dim appdate As Date
+    '        Dim dr, cr, bal As String
+    '        reftype = SQL.SQLDR("RefType")
+    '        transno = SQL.SQLDR("TransNo")
+    '        appdate = CDate(SQL.SQLDR("AppDate"))
+    '        dr = CDec(SQL.SQLDR("Debit")).ToString("N2")
+    '        cr = CDec(SQL.SQLDR("Credit")).ToString("N2")
+    '        bal = CDec(SQL.SQLDR("Balance")).ToString("N2")
+    '        dt.Rows.Add(reftype, transno, appdate, dr, cr, bal)
+    '    End While
+    '    gridview.DataSource = dt
+    '    gridview.DataBind()
+    'End Sub
+
+    'Public Sub LoadLast60days(accntcode As String, vcecode As String, gridview As GridView)
+    '    Dim SQL As New SQLManager
+    '    SQL.SetDatabase(DB)
+    '    Dim query As String
+    '    Dim LatestTxnDate As String = ""
+    '    query = "SELECT MAX(AppDate) AS LatestDate " &
+    '            "FROM view_Ledger WHERE AccntCode = '" & accntcode & "' AND VCECode = '" & vcecode & "' "
+    '    SQL.ReadQuery(query)
+    '    If SQL.SQLDR.Read Then
+    '        LatestTxnDate = IIf(IsDBNull(SQL.SQLDR("LatestDate")), Now.Date, SQL.SQLDR("LatestDate"))
+    '    End If
+    '    query = "SELECT * FROM view_ledger WHERE AccntCode = '" & accntcode & "' AND VCECode = '" & vcecode & "' " & " and  AppDate >= DATEADD(DAY, -60, '" & LatestTxnDate & "') "
+    '    SQL.ReadQuery(query)
+    '    Dim dt As New DataTable()
+    '    dt.Columns.AddRange(New DataColumn(5) {New DataColumn("RefType"), New DataColumn("TransNo"), New DataColumn("AppDate"), New DataColumn("Debit"), New DataColumn("Credit"), New DataColumn("Balance")})
+    '    While SQL.SQLDR.Read
+    '        Dim reftype, transno As String
+    '        Dim appdate As Date
+    '        Dim dr, cr, bal As String
+    '        reftype = SQL.SQLDR("RefType")
+    '        transno = SQL.SQLDR("TransNo")
+    '        appdate = CDate(SQL.SQLDR("AppDate"))
+    '        dr = CDec(SQL.SQLDR("Debit")).ToString("N2")
+    '        cr = CDec(SQL.SQLDR("Credit")).ToString("N2")
+    '        bal = CDec(SQL.SQLDR("Balance")).ToString("N2")
+    '        dt.Rows.Add(reftype, transno, appdate, dr, cr, bal)
+    '    End While
+    '    gridview.DataSource = dt
+    '    gridview.DataBind()
+    'End Sub
+
+    'Public Function MemberIDExist(memno As String)
+    '    Dim SQL As New SQLManager
+    '    SQL.SetDatabase(DB)
+    '    Dim bool As Boolean
+    '    Dim query As String = "SELECT TOP 1 Member_ID FROM tblMember_Master WHERE Member_ID = '" & memno & "'"
+    '    SQL.ReadQuery(query)
+    '    If SQL.SQLDR.Read Then
+    '        bool = True
+    '    Else
+    '        bool = False
+    '    End If
+    '    Return bool
+    'End Function
+
+    Public Function GetTransSetup(ByVal Type As String, ByVal Company_Code As String) As Boolean
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        query = " SELECT AutoSeries FROM tblTransactionSetup WHERE TransType ='" & Type & "' "
+        SQL.FlushParams()
+        SQL.ReadQuery(query)
+        If SQL.SQLDR.Read Then
+            Return SQL.SQLDR("AutoSeries")
+        Else
+            Return False
+        End If
+    End Function
+
+    Public Function GenerateTransID(ColID As String, Table As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim TransID As String = ""
+        ' GENERATE TRANS ID 
+        query = " SELECT    ISNULL(MAX(" & ColID & ")+ 1,1) AS TransID  " &
+                " FROM      " & Table & "  "
+        SQL.ReadQuery(query)
+        If SQL.SQLDR.Read Then
+            TransID = SQL.SQLDR("TransID")
+        Else
+            TransID = 0
+        End If
+        Return TransID
+    End Function
+
+    Public Function GenerateTransNum(ByRef Auto As Boolean, ModuleID As String, ColumnPK As String, Table As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim TransNum As String = ""
+        If Auto = True Then
+            ' GENERATE TRANS ID 
+            'Dim query As String
+            Do
+                query = " SELECT	GlobalSeries, ISNULL(BranchCode,'All') AS BranchCode, ISNULL(BusinessCode,'All') AS BusinessCode,  " &
+                                    " 		    ISNULL(TransGroup,0) AS TransGroup, ISNULL(Prefix,'') AS Prefix, ISNULL(Digits,6) AS Digits, " &
+                                    "           ISNULL(StartRecord,1) AS StartRecord, LEN(ISNULL(Prefix,'')) + ISNULL(Digits,6) AS ID_Length " &
+                                    " FROM	    tblTransactionSetup LEFT JOIN tblTransactionDetails " &
+                                    " ON		tblTransactionSetup.TransType = tblTransactionDetails.TransType " &
+                                    " WHERE	    tblTransactionSetup.TransType ='" & ModuleID & "' "
+                SQL.FlushParams()
+                SQL.ReadQuery(query)
+                If SQL.SQLDR.Read Then
+                    If SQL.SQLDR("GlobalSeries") = True Then
+                        If SQL.SQLDR("BranchCode") = "All" AndAlso SQL.SQLDR("BusinessCode") = "All" Then
+                            Dim digits As Integer = SQL.SQLDR("Digits")
+                            Dim prefix As String = SQL.SQLDR("Prefix")
+                            Dim ID_Length As String = SQL.SQLDR("ID_Length")
+                            Dim startrecord As Integer = SQL.SQLDR("StartRecord")
+                            query = " SELECT    ISNULL(MAX(SUBSTRING(" & ColumnPK & "," & prefix.Length + 1 & "," & digits & "))+ 1,1) AS TransID  " &
+                                    " FROM      " & Table & "  " &
+                                    " WHERE     " & ColumnPK & " LIKE '" & prefix & "%' AND LEN(" & ColumnPK & ") = '" & ID_Length & "'  AND TransAuto = 1 "
+                            SQL.FlushParams()
+                            SQL.ReadQuery(query)
+                            If SQL.SQLDR.Read Then
+                                If startrecord > SQL.SQLDR("TransID") Then
+                                    TransNum = startrecord
+                                Else
+                                    TransNum = SQL.SQLDR("TransID")
+                                End If
+                                For i As Integer = 1 To digits
+                                    TransNum = "0" & TransNum
+                                Next
+                                TransNum = prefix & Strings.Right(TransNum, digits)
+                                ' CHECK IF GENERATED TRANSNUM ALREADY EXIST
+                                query = " SELECT    " & ColumnPK & " AS TransID  " &
+                                        " FROM      " & Table & "  " &
+                                        " WHERE     " & ColumnPK & " = '" & TransNum & "' "
+                                SQL.FlushParams()
+                                SQL.ReadQuery(query)
+                                If SQL.SQLDR.Read Then
+                                    Dim updateSQL As String
+                                    updateSQL = " UPDATE  " & Table & "  SET TransAuto = 1 WHERE " & ColumnPK & " = '" & TransNum & "' "
+                                    SQL.FlushParams()
+                                    SQL.ExecNonQuery(updateSQL)
+                                    TransNum = -1
+                                End If
+                            End If
+                        End If
+                    End If
+                End If
+                If TransNum <> "-1" Then Exit Do
+            Loop
+
+            Return TransNum
+        Else
+            Return ""
+        End If
+    End Function
+
+    Public Function LoadJE(ByVal Ref_Type As String, Ref_TransID As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        query = " SELECT JE_No FROM tblJE_Header WHERE RefType='" & Ref_Type & "' AND RefTransID ='" & Ref_TransID & "' AND Upload = 0 "
+        SQL.ReadQuery(query, 1)
+        If SQL.SQLDR1.Read AndAlso Not IsDBNull(SQL.SQLDR1("JE_No")) Then
+            Return SQL.SQLDR1("JE_No")
+        Else
+            Return 0
+        End If
+    End Function
+
+
+
+
+    Public Function GetMaxJE(ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        query = " SELECT ISNULL(MAX(JE_No), 0) + 1 AS JE_No FROM tblJE_Header "
+        SQL.ReadQuery(query, 1)
+        If SQL.SQLDR1.Read AndAlso Not IsDBNull(SQL.SQLDR1("JE_No")) Then
+            Return SQL.SQLDR1("JE_No")
+        Else
+            Return 0
+        End If
+    End Function
+
+    Public Function GetPropName(ByVal PropCode As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        query = " SELECT BuildingName AS Description  FROM tblRealEstate_Project_Maintenance WHERE UnitCode = @UnitCode"
+        SQL.FlushParams()
+        SQL.AddParam("@UnitCode", PropCode)
+        SQL.ReadQuery(query)
+        If SQL.SQLDR.Read Then
+            Return SQL.SQLDR("Description").ToString
+        Else
+            Return ""
+        End If
+    End Function
+
+
+    Public Function GetVCEName(ByVal Code As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        query = " SELECT Name FROM View_VCEMMaster WHERE Code = @Code"
+        SQL.FlushParams()
+        SQL.AddParam("@Code", Code)
+        SQL.ReadQuery(query)
+        If SQL.SQLDR.Read Then
+            Return SQL.SQLDR("Name").ToString
+        Else
+            Return ""
+        End If
+    End Function
+
+    Public Function GetUserFullName(ByVal emailAddress As String) As String
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim query As String
+        query = "  SELECT EmailAddress, CONCAT(LastName, ', ', FirstName, ' ', MiddleName) AS FullName 
+                   FROM [main].dbo.tblCompany_User WHERE EmailAddress = @EmailAddress"
+        SQL.FlushParams()
+        SQL.AddParam("@EmailAddress", emailAddress)
+        SQL.ReadQuery(query, 2)
+        If SQL.SQLDR2.Read Then
+            Return SQL.SQLDR2("FullName").ToString
+        Else
+            Return ""
+        End If
+    End Function
+
+
+    Public Function GetProfitCenter(CostID As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        ' Dim query As String
+        query = " SELECT  CostCenter " &
+                " FROM    tblResponsibility_Center WHERE Status = @Status and CostID = @CostID "
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.AddParam("@CostID", CostID)
+        SQL.ReadQuery(query, 2)
+
+        If SQL.SQLDR2.Read Then
+            Return SQL.SQLDR2("CostCenter")
+        End If
+
+        Return ""
+    End Function
+
+    'new
+    Public Function LoadCostCenter(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        ' Dim query As String
+        query = " SELECT  CostCenter " &
+                " FROM    tblResponsibility_Center WHERE Status = @Status "
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query, 2)
+        While SQL.SQLDR2.Read
+            list.Add(SQL.SQLDR2("CostCenter").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function LoadProfitCenter(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = " SELECT  CostCenter " &
+                " FROM    tblResponsibility_Center WHERE Status = @Status "
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query, 2)
+        While SQL.SQLDR2.Read
+            list.Add(SQL.SQLDR2("CostCenter").ToString)
+        End While
+        Return list
+    End Function
+    Public Function LoadClusterCode(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = " SELECT DISTINCT ClusterCode " &
+                       " FROM   tblCluster  "
+        SQL.FlushParams()
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("ClusterCode").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function LoadDisbursementType(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = " SELECT  Description " &
+                " FROM    tblDisbursement_Type " &
+                " WHERE   Status =@Status"
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("Description").ToString)
+        End While
+        Return list
+    End Function
+    Public Function LoadCurrency(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        ' Dim query As String
+        query = "SELECT Currency_Code FROM tblCurrency_Maintenance WHERE Status ='Active' ORDER BY TransID "
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("Currency_Code").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function LoadTransactionType(ByVal Type As String, ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = "SELECT TransType FROM tblTransType WHERE Type = @Type ORDER BY TransType "
+        SQL.FlushParams()
+        SQL.AddParam("@Type", Type)
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("TransType").ToString)
+        End While
+        Return list
+    End Function
+    Public Function LoadListUOM(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = "SELECT DISTINCT ItemUOM FROM tblItem_Master WHERE Status = 'Active'"
+        SQL.FlushParams()
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("ItemUOM").ToString)
+        End While
+        Return list
+    End Function
+    Public Function LoadCollectionType(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = " SELECT  Description " &
+                " FROM    tblCollection_Type " &
+                " WHERE   Status =@Status"
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("Description").ToString)
+        End While
+        Return list
+    End Function
+
+
+    Public Function LoadBank(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = " SELECT  Bank " &
+                " FROM    tblBank " &
+                " WHERE   Status =@Status"
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("Bank").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function LoadCollectionPaymentType(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = "SELECT PaymentType FROM tblCollection_PaymentType WHERE Status ='Active' ORDER BY ID  "
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("PaymentType").ToString)
+        End While
+        Return list
+    End Function
+
+
+    Public Function LoadDisbursementPaymentType(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = "SELECT PaymentType FROM tblDV_PaymentType WHERE Status ='Active' ORDER BY ID "
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("PaymentType").ToString)
+        End While
+        Return list
+    End Function
+
+
+    Public Function GetCostCenterID(ByVal CostCenter As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        'Dim query As String
+        Dim CostID As String = ""
+        query = " SELECT  CostID, CostCenter " &
+                " FROM    tblResponsibility_Center WHERE CostCenter = @CostCenter "
+        SQL.FlushParams()
+        SQL.AddParam("@CostCenter", CostCenter)
+        SQL.ReadQuery(query, 2)
+        If SQL.SQLDR2.Read() Then
+            CostID = SQL.SQLDR2("CostID").ToString
+        End If
+        Return CostID
+    End Function
+
+    Public Function GetCostCenter(ByVal CostID As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        'Dim query As String
+        Dim CostCenter As String = ""
+        query = " SELECT  CostID, CostCenter " &
+                " FROM    tblResponsibility_Center WHERE CostID = @CostID"
+        SQL.FlushParams()
+        SQL.AddParam("@CostID", CostID)
+        SQL.ReadQuery(query, 2)
+        If SQL.SQLDR2.Read() Then
+            CostCenter = SQL.SQLDR2("CostCenter").ToString
+        End If
+        Return CostCenter
+    End Function
+
+    Public Function GetAccountCode(ByVal AccountTitle As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        'Dim query As String
+        Dim AccountCode As String = ""
+        query = " SELECT  AccountCode, AccountTitle" &
+                " FROM    tblCOA WHERE AccountTitle = @AccountTitle"
+        SQL.FlushParams()
+        SQL.AddParam("@AccountTitle", AccountTitle)
+        SQL.ReadQuery(query, 2)
+        If SQL.SQLDR2.Read() Then
+            AccountCode = SQL.SQLDR2("AccountCode").ToString
+        End If
+        Return AccountCode
+    End Function
+
+
+    Public Function GetAccountTitle(ByVal AccountCode As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        'Dim query As String
+        Dim AccountTitle As String = ""
+        query = " SELECT  AccountCode, AccountTitle" &
+                " FROM    tblCOA WHERE AccountCode = @AccountCode"
+        SQL.FlushParams()
+        SQL.AddParam("@AccountCode", AccountCode)
+        SQL.ReadQuery(query, 2)
+        If SQL.SQLDR2.Read() Then
+            AccountTitle = SQL.SQLDR2("AccountTitle").ToString
+        End If
+        Return AccountTitle
+    End Function
+    Public Function GetCurrencyRate(ByVal CurrencyCode As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        'Dim query As String
+        Dim ExRate As Decimal
+        query = " SELECT Currency_Code, ISNULL(Currency_ExRate,0) AS Currency_ExRate " &
+                " FROM    tblCurrency_Maintenance WHERE Currency_Code = @Code"
+        SQL.FlushParams()
+        SQL.AddParam("@Code", CurrencyCode)
+        SQL.ReadQuery(query, 2)
+        If SQL.SQLDR2.Read() Then
+            ExRate = SQL.SQLDR2("Currency_ExRate").ToString
+        End If
+        Return ExRate
+    End Function
+
+    Public Function GetSLBalance(ByVal VCECode As String, ByVal AccountCode As String, ByVal Year As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        ' Dim query As String
+        Dim Balance As Decimal = 0
+        query = " SELECT Top 1 CONVERT(VARCHAR,CONVERT(MONEY,Balance),1) AS Balance FROM View_ledger " &
+                " WHERE AccntCode = @AccntCode AND VCECode = @VCECode AND Year(AppDate) = @Year Order BY No desc"
+        SQL.FlushParams()
+        SQL.AddParam("@AccntCode", AccountCode)
+        SQL.AddParam("@VCECode", VCECode)
+        SQL.AddParam("@Year", Year)
+        SQL.ReadQuery(query, 2)
+        If SQL.SQLDR2.Read() Then
+            Balance = SQL.SQLDR2("Balance").ToString
+        End If
+        Return Balance
+    End Function
+
+    Public Function LoadDefaultModuleAccount(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = " SELECT  ModuleID, Description " &
+                " FROM    [Main].dbo.tblDefault_ModuleAccount WHERE Status = @Status "
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query, 2)
+        While SQL.SQLDR2.Read
+            list.Add(SQL.SQLDR2("Description").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function GetModuleID(ByVal Description As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        'Dim query As String
+        Dim AccountCode As String = ""
+        query = " SELECT  ModuleID, Description" &
+                " FROM    [Main].dbo.tblDefault_ModuleAccount WHERE Description = @Description"
+        SQL.FlushParams()
+        SQL.AddParam("@Description", Description)
+        SQL.ReadQuery(query, 2)
+        If SQL.SQLDR2.Read() Then
+            AccountCode = SQL.SQLDR2("ModuleID").ToString
+        End If
+        Return AccountCode
+    End Function
+
+    Public Function LoadDefaultAccount(ByVal ModuleID As String, ByVal Description As String, ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = " SELECT tblDefaultAccount.AccountCode, tblCOA.AccountTitle FROM tblDefaultAccount " &
+                " INNER JOIN tblCOA ON tblDefaultAccount.AccountCode = tblCOA.AccountCode " &
+                " WHERE ModuleID = @ModuleID AND Description = @Description "
+        SQL.FlushParams()
+        SQL.AddParam("@ModuleID", ModuleID)
+        SQL.AddParam("@Description", Description)
+        SQL.ReadQuery(query, 2)
+        While SQL.SQLDR2.Read
+            list.Add(SQL.SQLDR2("AccountTitle").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function GetCompanyCode(ByVal EmailAddress As String) As String
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim query As String
+        Dim CompanyCode As String = ""
+        query = " SELECT Company_Code " &
+                       " FROM   [Main].dbo.tblCompany_User WHERE EmailAddress = @EmailAddress "
+        SQL.FlushParams()
+        SQL.AddParam("@EmailAddress", EmailAddress)
+        SQL.ReadQuery(query, 2)
+        If SQL.SQLDR2.Read Then
+            CompanyCode = SQL.SQLDR2("Company_Code").ToString
+        End If
+        Return CompanyCode
+    End Function
+
+
+    Public Function IfDeferred(ByVal AccntCode As String, ByVal Company_Code As String) As Boolean
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        'Dim query As String
+        query = " SELECT TAX_Deferred FROM tblSystemSetup WHERE TAX_Deferred ='" & AccntCode & "'  "
+        SQL.ReadQuery(query, 2)
+        If SQL.SQLDR2.Read Then
+            Return True
+        Else
+            Return False
+        End If
+    End Function
+
+    Public Function GetBankID(ByVal Bank As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        'Dim query As String
+        Dim BankID As String = ""
+        query = " SELECT ID" &
+                " FROM tblBank WHERE Bank = @Bank AND Status = 'Active'"
+        SQL.FlushParams()
+        SQL.AddParam("@Bank", Bank)
+        SQL.ReadQuery(query, 2)
+        If SQL.SQLDR2.Read() Then
+            BankID = SQL.SQLDR2("ID").ToString
+        End If
+        Return BankID
+    End Function
+
+    Public Function GetBank(ByVal BankID As String, ByVal Company_Code As String) As String
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        'Dim query As String
+        Dim Bank As String = ""
+        query = " SELECT Bank" &
+                " FROM tblBank WHERE ID = @ID AND Status = 'Active'"
+        SQL.FlushParams()
+        SQL.AddParam("@ID", BankID)
+        SQL.ReadQuery(query, 2)
+        If SQL.SQLDR2.Read() Then
+            Bank = SQL.SQLDR2("Bank").ToString
+        End If
+        Return Bank
+    End Function
+
+    Public Function LoadTerms(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = " SELECT  * " &
+                " FROM   tblTerms WHERE Status = @Status "
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query, 2)
+        While SQL.SQLDR2.Read
+            list.Add(SQL.SQLDR2("Description").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function LoadAccount(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = " SELECT  * " &
+                " FROM   tblCOA WHERE Status = @Status AND Class = 'Posting'"
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query, 2)
+        While SQL.SQLDR2.Read
+            list.Add(SQL.SQLDR2("AccountTitle").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function LoadItemUOM(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        query = " SELECT ItemUOM " &
+                       " FROM   tblItem_UOM  "
+        SQL.FlushParams()
+        SQL.ReadQuery(query, 2)
+        While SQL.SQLDR2.Read
+            list.Add(SQL.SQLDR2("ItemUOM").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function LoadItemWarehouse(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        query = " SELECT Warehouse " &
+                       " FROM   tblItem_Warehouse  "
+        SQL.FlushParams()
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("Warehouse").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function AllowAccess(ByVal EmailAddress As String, ByVal ModuleID As String, ByVal FunctionID As String, Optional ByVal Type As String = "Module Access") As Boolean
+        Dim SQL As New SQLManager
+        Dim query As String
+        query = " SELECT * FROM tblUser_Access " &
+                " WHERE  EmailAddress = @EmailAddress AND ModuleID = @ModuleID AND FunctionID = @FunctionID AND Type = @Type AND isAllowed ='1' "
+        SQL.FlushParams()
+        SQL.AddParam("@EmailAddress", EmailAddress)
+        SQL.AddParam("@ModuleID", ModuleID)
+        SQL.AddParam("@FunctionID", FunctionID)
+        SQL.AddParam("@Type", Type)
+        SQL.ReadQuery(query)
+        If SQL.SQLDR.Read Then
+            Return True
+        Else
+            Return False
+        End If
+    End Function
+
+    Public Sub RecordActivity(ByVal UserID As String, ModuleID As String, PageName As String, LogType As String, RefType As String, ByVal RefID As String,
+                              ByVal BusinessCode As String, ByVal BranchCode As String, ByVal Remarks As String, ByVal Status As Boolean, Optional ByVal UpdateCTR As Integer = 0)
+        Dim SQL As New SQLManager
+        Dim insertSQL As String
+        insertSQL = " INSERT INTO " &
+                    " tblAuditTrail(EmailAddress, ModID, PageName, LogType, RefType, RefID, BusinessCode, BranchCode, Remarks, LogStatus) " &
+                    " VALUES (@EmailAddress, @ModID, @PageName, @LogType, @RefType, @RefID, @BusinessCode, @BranchCode, @Remarks, @LogStatus) "
+        SQL.FlushParams()
+        SQL.AddParam("@EmailAddress", UserID)
+        SQL.AddParam("@ModID", ModuleID)
+        SQL.AddParam("@PageName", PageName)
+        SQL.AddParam("@LogType", LogType)
+        SQL.AddParam("@RefType", RefType)
+        SQL.AddParam("@RefID", RefID)
+        SQL.AddParam("@BusinessCode", BusinessCode)
+        SQL.AddParam("@BranchCode", BranchCode)
+        SQL.AddParam("@Remarks", Remarks)
+        SQL.AddParam("@LogStatus", Status)
+        SQL.ExecNonQuery(insertSQL)
+    End Sub
+
+
+    Public Function LoadtblDefault_ReportSubType(ByVal Type As String) As List(Of String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim list As New List(Of String)
+        Dim query As String
+        query = " SELECT Distinct SubType " &
+                       " FROM   [Main].dbo.tblDefault_Reports WHERE Type = @Type AND Status = @Status "
+        SQL.FlushParams()
+        SQL.AddParam("@Type", Type)
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("SubType").ToString)
+        End While
+        Return list
+
+    End Function
+
+    Public Function LoadtblDefault_Reports(ByVal Type As String, Optional SubType As String = "") As List(Of String)
+        Dim SQL As New SQLManager
+        SQL.SetDatabase(DB)
+        Dim list As New List(Of String)
+        Dim query As String
+        query = " SELECT Report_Name " &
+                       " FROM   [Main].dbo.tblDefault_Reports WHERE Type = @Type AND SubType = @SubType AND Status = @Status ORDER BY OrderNo"
+        SQL.FlushParams()
+        SQL.AddParam("@Type", Type)
+        SQL.AddParam("@SubType", SubType)
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("Report_Name").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function LoadCustomerBranch(ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = "SELECT BranchName FROM tblCustomer_Branch ORDER BY RecordID "
+        SQL.FlushParams()
+        SQL.AddParam("@Status", "Active")
+        SQL.ReadQuery(query)
+        While SQL.SQLDR.Read
+            list.Add(SQL.SQLDR("BranchName").ToString)
+        End While
+        Return list
+    End Function
+
+    Public Function LoadBOMType(ByVal itemcode As String, ByVal Company_Code As String) As List(Of String)
+        Dim SQL As New SQLManager
+        'SQL.SetDatabase(DB)
+        Dim SQLMain As New SQLMain
+        Dim query As String
+        query = "SELECT Company_Database FROM tblCompany_Information WHERE Company_Code = @Company_Code"
+        SQLMain.FlushParams()
+        SQLMain.AddParam("@Company_Code", Company_Code)
+        SQLMain.ReadQuery(query)
+        If SQLMain.mSQLDR.Read Then
+            SQL.SetDatabase(SQLMain.mSQLDR("Company_Database").ToString)
+        End If
+        Dim list As New List(Of String)
+        'Dim query As String
+        query = " SELECT BOMFG_No  + ' | ' + ISNULL(Description,'') AS Description " &
+                       " FROm tblBOMFG WHERE ItemCode = '" & itemcode & "'  "
+        SQL.FlushParams()
+        SQL.ReadQuery(query, 2)
+        While SQL.SQLDR2.Read
+            list.Add(SQL.SQLDR2("Description").ToString)
+        End While
+        Return list
+    End Function
+End Module
+
+
